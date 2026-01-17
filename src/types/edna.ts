@@ -6,7 +6,7 @@ export interface ButtonConfig {
   payload?: string;
 }
 
-export interface EdnaPayload {
+export interface EdnaTextPayload {
   requestId: string;
   cascadeId: string;
   subscriberFilter: {

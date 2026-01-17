@@ -1,56 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
-import { B24OAuth, LoggerBrowser, EnumAppStatus } from "@bitrix24/b24jssdk";
 import pRetry from "p-retry";
-import type { EdnaMessageHistoryRequest, EdnaMessageHistoryResponse, EdnaErrorResponse } from "@/types/edna";
+import type {
+  EdnaMessageHistoryRequest,
+  EdnaMessageHistoryResponse,
+  EdnaErrorResponse,
+} from "@/types/edna";
 import { formatPhoneNumber } from "@/lib/edna-utils";
+import {
+  extractBitrixAuthParams,
+  createBitrix24Client,
+  createLogger,
+} from "@/lib/bitrix-auth";
+import { BitrixCRMService } from "@/lib/bitrix-service";
 
 export async function POST(request: NextRequest) {
   const formData = await request.formData();
 
-  const $logger = LoggerBrowser.build(
-    "edna-extensions",
-    process.env.NODE_ENV === "development",
-  );
+  const $logger = createLogger("edna-extensions");
 
-  // Extract webhook data
-  const applicationToken = formData.get("auth[application_token]") as string;
-  const userId = parseInt(formData.get("auth[user_id]") as string);
-  const memberId = formData.get("auth[member_id]") as string;
-  const accessToken = formData.get("auth[access_token]") as string;
-  const refreshToken = formData.get("auth[refresh_token]") as string;
-  const expires = parseInt(formData.get("auth[expires]") as string);
-  const expiresIn = parseInt(formData.get("auth[expires_in]") as string);
-  const scope = formData.get("auth[scope]") as string;
-  const domain = formData.get("auth[domain]") as string;
-  const clientEndpoint = formData.get("auth[client_endpoint]") as string;
-  const serverEndpoint = formData.get("auth[server_endpoint]") as string;
-  const status = formData.get("auth[status]") as string;
+  // Extract authentication parameters
+  const authParams = extractBitrixAuthParams(formData);
   const eventToken = formData.get("event_token") as string;
-  
+
   const ednaApiKey = formData.get("properties[EdnaApiKey]") as string;
   const numberTo = formData.get("properties[NumberTo]") as string;
 
-  // Initialize B24OAuth with webhook data
-  const $b24 = new B24OAuth(
-    {
-      applicationToken,
-      userId,
-      memberId,
-      accessToken,
-      refreshToken,
-      expires,
-      expiresIn,
-      scope,
-      domain,
-      clientEndpoint,
-      serverEndpoint,
-      status: status as typeof EnumAppStatus[keyof typeof EnumAppStatus],
-    },
-    {
-      clientId: process.env.BITRIX24_CLIENT_ID!,
-      clientSecret: process.env.BITRIX24_CLIENT_SECRET!,
-    }
-  );
+  // Initialize Bitrix24 client and service
+  const $b24 = createBitrix24Client(authParams);
+  const crmService = new BitrixCRMService($b24);
+
+  $b24.setLogger($logger);
 
   $logger.log("Verifying chat window via edna", {
     numberTo,
@@ -77,19 +56,25 @@ export async function POST(request: NextRequest) {
     // Check message history with retry
     const historyResponse = await pRetry(
       async () => {
-        const response = await fetch("https://app.edna.io/api/messages/history", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-API-Key": ednaApiKey,
+        const response = await fetch(
+          "https://app.edna.io/api/messages/history",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-API-Key": ednaApiKey,
+            },
+            body: JSON.stringify(payload),
           },
-          body: JSON.stringify(payload),
-        });
+        );
 
         if (!response.ok) {
-          const errorData = await response.json().catch(() => ({})) as EdnaErrorResponse;
+          const errorData = (await response
+            .json()
+            .catch(() => ({}))) as EdnaErrorResponse;
           throw new Error(
-            errorData.error?.message || `HTTP ${response.status}: ${response.statusText}`
+            errorData.error?.message ||
+              `HTTP ${response.status}: ${response.statusText}`,
           );
         }
 
@@ -101,9 +86,11 @@ export async function POST(request: NextRequest) {
         minTimeout: 1000,
         maxTimeout: 5000,
         onFailedAttempt: (context) => {
-          $logger.warn(`Attempt ${context.attemptNumber} failed. ${context.retriesLeft} retries left.`);
+          $logger.warn(
+            `Attempt ${context.attemptNumber} failed. ${context.retriesLeft} retries left.`,
+          );
         },
-      }
+      },
     );
 
     // Check if there are messages in the last 24 hours
@@ -116,12 +103,9 @@ export async function POST(request: NextRequest) {
     });
 
     // Send result back to Bitrix workflow
-    await $b24.callMethod("bizproc.event.send", {
-      event_token: eventToken,
-      return_values: {
-        WindowExists: windowExists,
-        ErrorMessage: "",
-      },
+    await crmService.sendBizprocEvent(eventToken, {
+      WindowExists: windowExists,
+      ErrorMessage: "",
     });
 
     $logger.log("Result sent to Bitrix workflow", {
@@ -130,7 +114,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ ok: true });
   } catch (error: unknown) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error";
     $logger.error("Error verifying chat window", {
       error: errorMessage,
       formattedNumber,
@@ -138,19 +123,17 @@ export async function POST(request: NextRequest) {
 
     // Send error back to Bitrix workflow
     try {
-      await $b24.callMethod("bizproc.event.send", {
-        event_token: eventToken,
-        return_values: {
-          WindowExists: false,
-          ErrorMessage: errorMessage,
-        },
+      await crmService.sendBizprocEvent(eventToken, {
+        WindowExists: false,
+        ErrorMessage: errorMessage,
       });
 
       $logger.log("Error sent to Bitrix workflow", {
         errorMessage,
       });
     } catch (sendError: unknown) {
-      const sendErrorMessage = sendError instanceof Error ? sendError.message : "Unknown error";
+      const sendErrorMessage =
+        sendError instanceof Error ? sendError.message : "Unknown error";
       $logger.error("Failed to send error to Bitrix workflow", {
         error: sendErrorMessage,
       });

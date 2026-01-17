@@ -7,8 +7,8 @@ export function formatPhoneNumber(phoneNumber: string): string {
   const cleanedNumber = phoneNumber.replace(/\D/g, "");
 
   // Add Portugal country code if number has 9 digits and starts with 9
-  if (cleanedNumber.length === 9 && cleanedNumber.startsWith('9')) {
-    return '351' + cleanedNumber;
+  if (cleanedNumber.length === 9 && cleanedNumber.startsWith("9")) {
+    return "351" + cleanedNumber;
   }
 
   return cleanedNumber;
