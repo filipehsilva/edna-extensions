@@ -1,0 +1,17 @@
+{
+  "servers": {
+    "shadcn": {
+      "command": "npx",
+      "args": ["shadcn@latest", "mcp"]
+    },
+    "next-devtools": {
+      "command": "npx",
+      "args": ["-y", "next-devtools-mcp@latest"],
+      "type": "stdio"
+    },
+    "b24-dev-mcp": {
+      "url": "https://mcp-dev.bitrix24.com/mcp",
+      "type": "http"
+    }
+  }
+}
