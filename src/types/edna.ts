@@ -90,6 +90,39 @@ export interface EdnaVideoPayload {
   };
 }
 
+export interface EdnaMessageHistoryRequest {
+  subscriberFilter: {
+    address: string;
+    type: "PHONE";
+  };
+  channelTypes: string[];
+  direction: "IN" | "OUT";
+  dateFrom: string;
+}
+
+export interface EdnaMessageHistoryResponse {
+  content: Array<{
+    messageId: number;
+    tenantId: number;
+    channelType: string;
+    direction: string;
+    address: string;
+    content: string;
+    sentOrReceivedAt: string;
+    subjectId: number;
+    subjectName: string;
+    subscriberId: number;
+  }>;
+  hasNext: boolean;
+}
+
+export interface EdnaErrorResponse {
+  error: {
+    code: string;
+    message: string;
+  };
+}
+
 export interface BitrixFileData {
   DOWNLOAD_URL: string;
   NAME: string;

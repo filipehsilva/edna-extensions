@@ -310,14 +310,14 @@ export default function OnAppInstall() {
               }
             },
             RETURN_PROPERTIES: {
-              Sucesso: {
-                Name: "Sucesso",
+              WindowExists: {
+                Name: "Window Exists",
                 Type: "bool",
                 Required: "N",
                 Multiple: "N"
               },
-              MensagemErro: {
-                Name: "Mensagem de erro",
+              ErrorMessage: {
+                Name: "Error Message",
                 Type: "text",
                 Required: "N",
                 Multiple: "N"
