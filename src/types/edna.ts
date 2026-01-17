@@ -51,6 +51,45 @@ export interface EdnaPdfPayload {
   };
 }
 
+export interface EdnaImagePayload {
+  requestId: string;
+  cascadeId: string;
+  subscriberFilter: {
+    address: string;
+    type: "PHONE";
+  };
+  content: {
+    whatsappContent: {
+      contentType: "TEXT";
+      text: string;
+      header: {
+        imageUrl: string;
+      };
+    };
+  };
+}
+
+export interface EdnaVideoPayload {
+  requestId: string;
+  cascadeId: string;
+  subscriberFilter: {
+    address: string;
+    type: "PHONE";
+  };
+  content: {
+    whatsappContent: {
+      contentType: "TEXT";
+      text: string;
+      header: {
+        videoUrl: string;
+      };
+      footer?: {
+        text: string;
+      };
+    };
+  };
+}
+
 export interface BitrixFileData {
   DOWNLOAD_URL: string;
   NAME: string;
