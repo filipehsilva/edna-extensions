@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { B24Hook, LoggerBrowser } from "@bitrix24/b24jssdk";
 import pRetry from "p-retry";
 import type { ButtonConfig, EdnaPayload } from "@/types/edna";
+import { formatPhoneNumber } from "@/lib/edna-utils";
 
 export async function POST(request: NextRequest) {
   const formData = await request.formData();
@@ -53,15 +54,7 @@ export async function POST(request: NextRequest) {
 
   for (let i = 0; i < numberList.length; i++) {
     const number = numberList[i].trim();
-    const cleanedNumber = number.replace(/\D/g, "");
-
-    // Format number with Portugal country code if needed
-    const formattedNumber = (() => {
-      if (cleanedNumber.length === 9 && cleanedNumber.startsWith('9')) {
-        return '351' + cleanedNumber;
-      }
-      return cleanedNumber;
-    })();
+    const formattedNumber = formatPhoneNumber(number);
 
     // Build whatsappContent dynamically
     const whatsappContent: EdnaPayload["content"]["whatsappContent"] = {

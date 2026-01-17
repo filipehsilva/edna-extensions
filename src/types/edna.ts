@@ -31,3 +31,28 @@ export interface EdnaPayload {
     };
   };
 }
+
+export interface EdnaPdfPayload {
+  requestId: string;
+  cascadeId: string;
+  subscriberFilter: {
+    address: string;
+    type: "PHONE";
+  };
+  content: {
+    whatsappContent: {
+      contentType: "TEXT";
+      text: string;
+      header: {
+        documentName: string;
+        documentUrl: string;
+      };
+    };
+  };
+}
+
+export interface BitrixFileData {
+  DOWNLOAD_URL: string;
+  NAME: string;
+  [key: string]: unknown;
+}
