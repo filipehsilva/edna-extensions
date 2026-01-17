@@ -123,6 +123,11 @@ export interface EdnaErrorResponse {
   };
 }
 
+export interface EdnaSendErrorResponse {
+  title: string;
+  detail: string;
+}
+
 export interface BitrixFileData {
   DOWNLOAD_URL: string;
   NAME: string;

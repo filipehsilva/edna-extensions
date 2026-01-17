@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import pRetry from "p-retry";
-import type { ButtonConfig, EdnaTextPayload } from "@/types/edna";
+import pRetry, { AbortError } from "p-retry";
+import type { ButtonConfig, EdnaTextPayload, EdnaSendErrorResponse } from "@/types/edna";
 import { formatPhoneNumber } from "@/lib/edna-utils";
 import {
   extractBitrixAuthParams,
@@ -139,9 +139,24 @@ export async function POST(request: NextRequest) {
           );
 
           if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
+            // Don't retry on client errors (4xx) - they won't succeed on retry
+            if (response.status >= 400 && response.status < 500) {
+              const errorData = (await response
+                .json()
+                .catch(() => ({}))) as EdnaSendErrorResponse;
+              const error = new Error(
+                errorData.detail ||
+                  `HTTP ${response.status}: ${response.statusText}`,
+              );
+              throw new AbortError(error.message);
+            }
+
+            // Retry on server errors (5xx) and network issues
+            const errorData = (await response
+              .json()
+              .catch(() => ({}))) as EdnaSendErrorResponse;
             throw new Error(
-              errorData.message ||
+              errorData.detail ||
                 `HTTP ${response.status}: ${response.statusText}`,
             );
           }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import pRetry from "p-retry";
+import pRetry, { AbortError } from "p-retry";
 import type {
   EdnaMessageHistoryRequest,
   EdnaMessageHistoryResponse,
@@ -69,6 +69,20 @@ export async function POST(request: NextRequest) {
         );
 
         if (!response.ok) {
+          // Don't retry on client errors (4xx) - they won't succeed on retry
+          if (response.status >= 400 && response.status < 500) {
+            const errorData = (await response
+              .json()
+              .catch(() => ({}))) as EdnaErrorResponse;
+            const error = new Error(
+              errorData.error?.message ||
+                `HTTP ${response.status}: ${response.statusText}`,
+            );
+            // Abort retry for client errors
+            throw new AbortError(error.message);
+          }
+          
+          // Retry on server errors (5xx) and network issues
           const errorData = (await response
             .json()
             .catch(() => ({}))) as EdnaErrorResponse;
