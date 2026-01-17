@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { B24Hook, LoggerBrowser } from "@bitrix24/b24jssdk";
+import { B24OAuth, LoggerBrowser, EnumAppStatus } from "@bitrix24/b24jssdk";
 import pRetry from "p-retry";
 import type { EdnaImagePayload, BitrixFileData } from "@/types/edna";
 import { formatPhoneNumber, getObjectIdFromUrl, isPublicBitrixLink } from "@/lib/edna-utils";
@@ -13,8 +13,18 @@ export async function POST(request: NextRequest) {
   );
 
   // Extract webhook data
+  const applicationToken = formData.get("auth[application_token]") as string;
+  const userId = parseInt(formData.get("auth[user_id]") as string);
+  const memberId = formData.get("auth[member_id]") as string;
+  const accessToken = formData.get("auth[access_token]") as string;
+  const refreshToken = formData.get("auth[refresh_token]") as string;
+  const expires = parseInt(formData.get("auth[expires]") as string);
+  const expiresIn = parseInt(formData.get("auth[expires_in]") as string);
+  const scope = formData.get("auth[scope]") as string;
   const domain = formData.get("auth[domain]") as string;
-  const userId = formData.get("auth[user_id]") as string;
+  const clientEndpoint = formData.get("auth[client_endpoint]") as string;
+  const serverEndpoint = formData.get("auth[server_endpoint]") as string;
+  const status = formData.get("auth[status]") as string;
   
   const ednaApiKey = formData.get("properties[EdnaApiKey]") as string;
   const cascadeId = formData.get("properties[CascadeId]") as string;
@@ -29,11 +39,27 @@ export async function POST(request: NextRequest) {
 
   const entityId = parseInt(documentId.split('_').pop() || "0");
   
-  const $b24 = new B24Hook({
-    b24Url: `https://${domain}`,
-    userId: Number(userId),
-    secret: process.env.BITRIX24_WEBHOOK_SECRET || "",
-  });
+  // Initialize B24OAuth with webhook data
+  const $b24 = new B24OAuth(
+    {
+      applicationToken,
+      userId,
+      memberId,
+      accessToken,
+      refreshToken,
+      expires,
+      expiresIn,
+      scope,
+      domain,
+      clientEndpoint,
+      serverEndpoint,
+      status: status as typeof EnumAppStatus[keyof typeof EnumAppStatus],
+    },
+    {
+      clientId: process.env.BITRIX24_CLIENT_ID!,
+      clientSecret: process.env.BITRIX24_CLIENT_SECRET!,
+    }
+  );
 
   $logger.log("Processing image message via edna", {
     entityId,
