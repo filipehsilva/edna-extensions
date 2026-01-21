@@ -25,7 +25,7 @@ export default function OnAppInstall() {
         // Configurações das atividades de bizproc
         const bizprocActivities = [
           {
-            CODE: "edna_send_text",
+            CODE: "edna_send_text_message",
             HANDLER: `${appDomain}/api/edna/send-text`,
             NAME: "Send TEXT message template",
             USE_SUBSCRIPTION: "N",
@@ -129,7 +129,7 @@ export default function OnAppInstall() {
             }
           },
           {
-            CODE: "edna_send_image",
+            CODE: "edna_send_image_message",
             HANDLER: `${appDomain}/api/edna/send-image`,
             NAME: "Send IMAGE message template",
             USE_SUBSCRIPTION: "N",
@@ -181,7 +181,7 @@ export default function OnAppInstall() {
             }
           },
           {
-            CODE: "edna_send_pdf",
+            CODE: "edna_send_pdf_message",
             HANDLER: `${appDomain}/api/edna/send-pdf`,
             NAME: "Send PDF message template",
             USE_SUBSCRIPTION: "N",
@@ -239,7 +239,7 @@ export default function OnAppInstall() {
             }
           },
           {
-            CODE: "edna_send_video",
+            CODE: "edna_send_video_message",
             HANDLER: `${appDomain}/api/edna/send-video`,
             NAME: "Send VIDEO message template",
             USE_SUBSCRIPTION: "N",
@@ -293,7 +293,7 @@ export default function OnAppInstall() {
           {
             CODE: "edna_verify_chat_window",
             HANDLER: `${appDomain}/api/edna/verify-chat-window`,
-            NAME: "Verify Message Sended",
+            NAME: "Verify Open Chat Window",
             USE_SUBSCRIPTION: "Y",
             PROPERTIES: {
               EdnaApiKey: {

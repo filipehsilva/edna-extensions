@@ -37,6 +37,7 @@ export async function POST(request: NextRequest) {
   $b24.setLogger($logger);
 
   $logger.log("Processing PDF message via edna", {
+    b24Domain: authParams.domain,
     entityId: workflowParams.entityId,
     entityType: workflowParams.entityType,
     numberTo,

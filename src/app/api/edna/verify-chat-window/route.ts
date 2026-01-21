@@ -32,6 +32,7 @@ export async function POST(request: NextRequest) {
   $b24.setLogger($logger);
 
   $logger.log("Verifying chat window via edna", {
+    b24Domain: authParams.domain,
     numberTo,
   });
 
