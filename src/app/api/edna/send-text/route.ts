@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import pRetry, { AbortError } from "p-retry";
 import type { ButtonConfig, EdnaTextPayload, EdnaSendErrorResponse } from "@/types/edna";
-import { formatPhoneNumber } from "@/lib/edna-utils";
+import {
+  formatPhoneNumber,
+  getObjectIdFromUrl,
+  isPublicBitrixLink,
+} from "@/lib/edna-utils";
 import {
   extractBitrixAuthParams,
   createBitrix24Client,
@@ -22,6 +26,7 @@ export async function POST(request: NextRequest) {
   const ednaApiKey = formData.get("properties[EdnaApiKey]") as string;
   const cascadeId = formData.get("properties[CascadeId]") as string;
   const numberTo = formData.get("properties[NumberTo]") as string;
+  const headerType = formData.get("properties[HeaderType]") as string;
   const header = formData.get("properties[Header]") as string;
   const text = formData.get("properties[Text]") as string;
   const footer = formData.get("properties[Footer]") as string;
@@ -44,7 +49,60 @@ export async function POST(request: NextRequest) {
     entityId: workflowParams.entityId,
     entityType: workflowParams.entityType,
     numberTo,
+    headerType,
   });
+
+  // Process header based on type (for IMAGE, VIDEO, FILE we need to get the download URL)
+  let headerUrl: string | null = null;
+
+  if (header && headerType && headerType !== "TEXT") {
+    if (isPublicBitrixLink(header)) {
+      headerUrl = header;
+    } else {
+      const objectId = getObjectIdFromUrl(header);
+
+      if (!objectId) {
+        $logger.error("ObjectId not found in header URL", { header, headerType });
+        return NextResponse.json(
+          { error: "ObjectId not found in header URL" },
+          { status: 400 },
+        );
+      }
+
+      try {
+        const fileInfo = await crmService.getFileInfo(objectId);
+        headerUrl = fileInfo.downloadUrl;
+
+        if (!headerUrl) {
+          throw new Error("DOWNLOAD_URL not found in Bitrix24 API response");
+        }
+
+        $logger.log("Header file info retrieved from Bitrix24", {
+          headerType,
+          objectId,
+        });
+      } catch (error: unknown) {
+        const errorMessage =
+          error instanceof Error ? error.message : "Unknown error";
+        $logger.error("Error retrieving header file from Bitrix24", {
+          error: errorMessage,
+          objectId,
+          headerType,
+        });
+
+        await crmService.addWhatsAppErrorComment(
+          workflowParams.entityId,
+          workflowParams.entityType,
+          numberTo,
+          `Failed to retrieve header file from Bitrix24 - ${errorMessage}`,
+          workflowParams.authorId,
+          "Text",
+        );
+
+        return NextResponse.json({ ok: true });
+      }
+    }
+  }
 
   // Process multiple numbers
   const numberList = numberTo.split(",");
@@ -59,8 +117,17 @@ export async function POST(request: NextRequest) {
       text: text,
     };
 
+    // Build header based on type
     if (header) {
-      whatsappContent.header = { text: header };
+      if (!headerType || headerType === "TEXT") {
+        whatsappContent.header = { text: header };
+      } else if (headerType === "IMAGE" && headerUrl) {
+        whatsappContent.header = { imageUrl: headerUrl };
+      } else if (headerType === "VIDEO" && headerUrl) {
+        whatsappContent.header = { videoUrl: headerUrl };
+      } else if (headerType === "FILE" && headerUrl) {
+        whatsappContent.header = { documentUrl: headerUrl };
+      }
     }
 
     if (footer) {

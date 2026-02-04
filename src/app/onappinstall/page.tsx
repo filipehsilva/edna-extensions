@@ -48,8 +48,20 @@ export default function OnAppInstall() {
                 Required: "Y",
                 Multiple: "N"
               },
+              HeaderType: {
+                Name: "Select Header Type",
+                Type: "select",
+                Options: {
+                  TEXT: "TEXT",
+                  IMAGE: "IMAGE",
+                  VIDEO: "VIDEO",
+                  FILE: "FILE"
+                },
+                Required: "N",
+                Multiple: "N"
+              },
               Header: {
-                Name: "Header",
+                Name: "Text Header or Drive Link to Video, Image or File Header",
                 Type: "string",
                 Required: "N",
                 Multiple: "N"

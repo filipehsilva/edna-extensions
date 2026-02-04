@@ -6,6 +6,13 @@ export interface ButtonConfig {
   payload?: string;
 }
 
+export interface EdnaTextHeader {
+  text?: string;
+  imageUrl?: string;
+  videoUrl?: string;
+  documentUrl?: string;
+}
+
 export interface EdnaTextPayload {
   requestId: string;
   cascadeId: string;
@@ -17,9 +24,7 @@ export interface EdnaTextPayload {
     whatsappContent: {
       contentType: "TEXT";
       text: string;
-      header?: {
-        text: string;
-      };
+      header?: EdnaTextHeader;
       footer?: {
         text: string;
       };
